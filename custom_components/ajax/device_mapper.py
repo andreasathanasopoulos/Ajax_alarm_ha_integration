@@ -61,6 +61,9 @@ def map_ajax_device(device: dict) -> list[tuple[str, dict]]:
         # No specific device_class for generic transmitters.
         result.append(("binary_sensor", {}))
 
+    elif device_type == "multitransmitterwireinput":
+        result.append(("binary_sensor", {"device_class": "opening"}))
+
     elif device_type in ["hub", "ajaxhub"]:
         result.append(("alarm_control_panel", {}))
 

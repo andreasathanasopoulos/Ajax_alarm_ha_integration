@@ -49,6 +49,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 dc = meta.get("device_class")
                 if dc == "smoke":
                     entity = FireProtectBinarySensor(coord, device, meta, hub_id)
+                elif dc == "opening" and dtype == "multitransmitterwireinput":
+                    entity = MultiTransmitterWireInputBinarySensor(coord, device, meta, hub_id)
                 elif dc == "opening":
                     entity = DoorProtectBinarySensor(coord, device, meta, hub_id)
                 elif dc == "motion":
@@ -312,6 +314,43 @@ class DoorProtectBinarySensor(AjaxBinarySensor):
                 attrs[dst] = v
         return attrs
 
+class MultiTransmitterWireInputBinarySensor(AjaxBinarySensor):
+
+    def __init__(self, coordinator, device, meta, hub_id):
+        super().__init__(coordinator, device, meta, hub_id)
+        self._attr_name = "Opening"
+
+    @property
+    def icon(self) -> str:
+        return "mdi:door-open" if self.is_on else "mdi:door-closed"
+
+    @property
+    def is_on(self):
+        d = self._data()
+        contact_state = d.get("wiringSchemeSpecificDetails", {}).get("contactState")
+        return contact_state == "TRIGGERED"
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        attrs = super().extra_state_attributes
+        d = self._data()
+
+        attrs.update({
+            "multi_transmitter_id": d.get("multiTransmitterId"),
+            "wire_input_index": d.get("wireInputIndex"),
+            "input_type": d.get("inputType"),
+            "external_contact_state": d.get("externalContactState"),
+            "actual_input_resistance_ohms": d.get("actualInputResistanceOhms"),
+            "assigned_extender": d.get("assignedExtender"),
+            "multi_transmitter_cms_device_index": d.get("multiTransmitterCmsDeviceIndex"),
+            "contact_mode": d.get("wiringSchemeSpecificDetails", {}).get("contactMode"),
+            "contact_state": d.get("wiringSchemeSpecificDetails", {}).get("contactState"),
+            "alarm_mode": d.get("wiringSchemeSpecificDetails", {}).get("alarmMode"),
+            "wiring_scheme_type": d.get("wiringSchemeSpecificDetails", {}).get("wiringSchemeType"),
+            "custom_alarm_type": d.get("wiredDeviceSettings", {}).get("customAlarmType"),
+        })
+
+        return attrs
 
 # ─────────────────────────────────────────────────────────────────────────────
 # MOTION PROTECT / MOTION PROTECT PLUS / MOTION PROTECT CURTAIN
